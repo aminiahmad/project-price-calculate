@@ -1,15 +1,18 @@
 package main
 
 import (
+	"fmt"
+
+	"github.com/aminiahmad/project-price-calculate/filemanager"
 	"github.com/aminiahmad/project-price-calculate/prices"
 )
 
 func main() {
 
 	taxRates := []float64{0, 0.07, 0.05, 0.09, 0.06}
-
 	for _, taxRate := range taxRates {
-		pricesJob := prices.NewTaxIncludedPriceJob(taxRate)
+		fm := filemanager.New("prices.txt", fmt.Sprintf("result_%.0f.json", taxRate*100))
+		pricesJob := prices.NewTaxIncludedPriceJob(fm, taxRate)
 		pricesJob.Process()
 	}
 }

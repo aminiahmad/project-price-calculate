@@ -1,47 +1,33 @@
 package prices
 
 import (
-	"bufio"
 	"fmt"
-	"os"
 
 	"github.com/aminiahmad/project-price-calculate/conversions"
+	"github.com/aminiahmad/project-price-calculate/filemanager"
 )
 
 type TaxIncludedPriceJob struct {
+	ioManager        filemanager.FileManager
 	Prices           []float64
 	TaxRate          float64
-	TaxIncludedPrice map[string]float64
+	TaxIncludedPrice map[string]string
 }
 
 func (job *TaxIncludedPriceJob) LoadData() {
-	file, err := os.Open("prices.txt")
+	lines, err := job.ioManager.ReadLine()
 	if err != nil {
-		fmt.Println("Error opening file:", err)
+		fmt.Println(err)
 		return
 	}
-	lines := []string{}
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		lines = append(lines, scanner.Text())
-	}
-	err = scanner.Err()
-	if err != nil {
-		fmt.Println("Error reading file:", err)
-		file.Close()
-		return
-	}
-
 	prices, err := conversions.StringToFloat(lines)
 	if err != nil {
 		fmt.Println(err)
-		file.Close()
 		return
 	}
 	job.Prices = prices
-	file.Close()
-
 }
+
 func (job *TaxIncludedPriceJob) Process() {
 	job.LoadData()
 	result := map[string]string{}
@@ -49,11 +35,13 @@ func (job *TaxIncludedPriceJob) Process() {
 		taxIncludedPrice := price + (price * job.TaxRate)
 		result[fmt.Sprintf("%.2f", price)] = fmt.Sprintf("%.2f", taxIncludedPrice)
 	}
-	fmt.Println(result)
+	job.TaxIncludedPrice = result
+	job.ioManager.WriteResult(job)
 }
-func NewTaxIncludedPriceJob(taxRate float64) *TaxIncludedPriceJob {
+func NewTaxIncludedPriceJob(fm filemanager.FileManager, taxRate float64) *TaxIncludedPriceJob {
 	return &TaxIncludedPriceJob{
-		TaxRate: taxRate,
-		Prices:  []float64{},
+		ioManager: fm,
+		TaxRate:   taxRate,
+		Prices:    []float64{},
 	}
 }
